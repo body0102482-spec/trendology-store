@@ -140,6 +140,26 @@ function str(args: Args, key: string, max: number, fallback = ""): string {
   return typeof v === "string" ? v.trim().slice(0, max) : fallback;
 }
 
+const PHONE_ERROR = "من فضلك اكتب رقم موبايل صحيح";
+
+// Egyptian mobile: 11 digits starting 010/011/012/015. Accepts Arabic-Indic
+// digits (٠١٢٣… and ۰۱۲۳…), spaces/dashes, and the +20 / 0020 country
+// prefixes; returns the normalized 01xxxxxxxxx form, or null if invalid.
+// Same rule as the checkout form and server/src/actions.ts — an order is
+// never saved with an invalid phone, even if the form is bypassed.
+function normalizeEgyptianMobile(raw: string): string | null {
+  const latin = raw
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  let digits = latin.replace(/[\s\-()]/g, "");
+  let rest: string | null = null;
+  if (digits.startsWith("+20")) rest = digits.slice(3);
+  else if (digits.startsWith("0020")) rest = digits.slice(4);
+  else if (/^20\d{10}$/.test(digits)) rest = digits.slice(2);
+  if (rest !== null) digits = `0${rest.replace(/^0/, "")}`;
+  return /^01[0125]\d{8}$/.test(digits) ? digits : null;
+}
+
 function intOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v)
     ? Math.max(0, Math.min(1_000_000, Math.round(v)))
@@ -273,9 +293,9 @@ const actions: Record<string, ActionHandler> = {
 
   placeOrder: (args) => {
     const customerName = str(args, "customerName", 120);
-    const phone = str(args, "phone", 30);
+    const phone = normalizeEgyptianMobile(str(args, "phone", 30));
     if (!customerName) throw new Error("اكتب الاسم من فضلك.");
-    if (phone.length < 5) throw new Error("اكتب رقم موبايل صحيح.");
+    if (!phone) throw new Error(PHONE_ERROR);
     const rawItems = Array.isArray(args.items) ? args.items.slice(0, 50) : [];
     const byId = new Map(loadProducts().map((p) => [p.id, p]));
     const items = rawItems.flatMap((raw) => {
