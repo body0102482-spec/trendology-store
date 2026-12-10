@@ -1081,7 +1081,6 @@ function AdminLoginPage({
     queryKey: ["admin-status", token],
     queryFn: () => api.adminStatus({ token }),
   });
-  const store = useQuery({ queryKey: ["store"], queryFn: () => api.getStore({}) });
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -1135,18 +1134,6 @@ function AdminLoginPage({
           <h1 className="mt-4 text-xl font-bold">
             {status.isPending ? "جاري التحقق…" : setupNeeded ? "إنشاء حساب الأدمن" : "دخول الإدارة"}
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#6e6a61]">
-            {setupNeeded
-              ? "دي أول مرة تفتح لوحة التحكم — اختار اسم مستخدم وكلمة مرور، وهتستخدمهم كل مرة بعد كده."
-              : "سجّل الدخول باسم المستخدم وكلمة المرور لإدارة المنتجات والطلبات."}
-          </p>
-          {store.data && (
-            <p className="mt-3 flex items-center gap-2 border border-[#e7e4dc] bg-[#f5f4f0] px-3 py-2.5 text-[13px] font-medium text-[#5c6142]">
-              <Check className="h-4 w-4 shrink-0" />
-              متصل ببيانات المتجر الحقيقية — {store.data.products.length} منتج · الشحن{" "}
-              {money(store.data.settings.shipping)}
-            </p>
-          )}
           <div className="mt-5 space-y-3">
             <div>
               <label htmlFor="admin-username" className="mb-1 block text-sm font-semibold">اسم المستخدم</label>
@@ -1211,10 +1198,6 @@ function AdminLoginPage({
           >
             {auth.isPending ? "جاري التحقق…" : setupNeeded ? "إنشاء الحساب والدخول" : "تسجيل الدخول"}
           </button>
-          <p className="mt-4 border-t border-[#e7e4dc] pt-3 text-center text-xs leading-relaxed text-[#6e6a61]">
-            على سيرفر Hostinger (Dokploy): المتجر للعملاء على الصفحة الرئيسية،
-            ولوحة التحكم على <span dir="ltr" className="font-semibold text-[#141414]">/admin</span>
-          </p>
         </form>
       </main>
     </div>
