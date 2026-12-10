@@ -1,0 +1,45 @@
+# Public deployment repository: publish only the standalone store package.
+# Muse runtime files, local data, credentials, and build output stay out.
+
+# Local databases and secrets
+/app.db
+/app.db-*
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+
+# Muse artifact/runtime files
+/.bun-cache/
+/.harness/
+/.space-build/
+/.space-build-cvm/
+/audits/
+/drizzle/
+/server/
+/space.json
+/package.json
+/bun.lock
+/bunfig.toml
+/tsconfig.base.json
+/AGENTS.md
+/DATA-PLAN.md
+/icon.webp
+/.xmds-icon
+/client/build.mjs
+/client/index.html
+/client/tsconfig.json
+/client/.tsbuildinfo.client
+/client/src/api.ts
+/client/src/main.tsx
+
+# Generated files and dependencies
+/node_modules/
+/client/dist/
+/client/dist-cvm/
+/deploy/dist/
+/deploy/.build-client/
+/deploy/data/
+*.log

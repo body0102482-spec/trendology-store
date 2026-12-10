@@ -1,0 +1,16 @@
+# Keep the Muse artifact runtime and local data out of the VPS image.
+node_modules
+client/dist
+client/dist-cvm
+.space-build
+.space-build-cvm
+.harness
+audits
+app.db
+app.db-shm
+app.db-wal
+deploy/dist
+deploy/.build-client
+deploy/data
+*.log
+.git

@@ -1,0 +1,1 @@
+{"dependencies":{"@tanstack/react-query":"5.100.10","bun-plugin-tailwind":"0.0.15","lucide-react":"^1.89.0","react":"19.2.5","react-dom":"19.2.5","tailwindcss":"4.1.13"},"name":"trendology-store-standalone","private":true,"scripts":{"build":"bun deploy/build-client.ts","start":"bun deploy/server.ts"},"type":"module"}

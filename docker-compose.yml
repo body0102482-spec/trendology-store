@@ -1,0 +1,31 @@
+# Trendology — Dokploy Compose deployment (Hostinger VPS).
+#
+# IMPORTANT (owner instruction, 2026-12-10): deploy this as a completely
+# NEW, separate Dokploy project. Do not touch, reuse, or modify the
+# existing Synoza or CloudWave projects, apps, domains, or databases.
+# admin.synozaa.com is the Dokploy panel itself — the store domain is
+# trendology-store.duckdns.org, added in Dokploy for this service on
+# port 3000 (see deploy/README.md).
+name: trendology
+
+services:
+  trendology:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trendology-store
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_PATH: /data/trendology.db
+    volumes:
+      - trendology-data:/data
+    expose:
+      - "3000"
+    # No host ports published: Dokploy's Traefik routes the store domain
+    # to this service's port 3000 and terminates HTTPS.
+
+volumes:
+  trendology-data:
+    name: trendology-data
