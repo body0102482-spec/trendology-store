@@ -117,6 +117,25 @@ function waLink(whatsapp: string, text: string): string {
   return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
+const PHONE_ERROR = "من فضلك اكتب رقم موبايل صحيح";
+
+// Egyptian mobile: 11 digits starting 010/011/012/015. Accepts Arabic-Indic
+// digits (٠١٢٣… and ۰۱۲۳…), spaces/dashes, and the +20 / 0020 country
+// prefixes; returns the normalized 01xxxxxxxxx form, or null if invalid.
+// The server re-checks with the same rule before saving any order.
+function normalizeEgyptianMobile(raw: string): string | null {
+  const latin = raw
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  let digits = latin.replace(/[\s\-()]/g, "");
+  let rest: string | null = null;
+  if (digits.startsWith("+20")) rest = digits.slice(3);
+  else if (digits.startsWith("0020")) rest = digits.slice(4);
+  else if (/^20\d{10}$/.test(digits)) rest = digits.slice(2);
+  if (rest !== null) digits = `0${rest.replace(/^0/, "")}`;
+  return /^01[0125]\d{8}$/.test(digits) ? digits : null;
+}
+
 function badgeColor(badge: string): string {
   if (badge.includes("ترند")) return "bg-[#c8102e] text-white";
   if (badge.includes("جديد") || badge.includes("الأحدث")) return "bg-[#5c6142] text-white";
@@ -853,6 +872,7 @@ function CartDrawer({
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [placed, setPlaced] = useState<{ orderId: number; text: string } | null>(null);
 
   const lines = Object.entries(cart)
@@ -863,7 +883,7 @@ function CartDrawer({
   const subtotal = lines.reduce((s, l) => s + (l.product.price ?? 0) * l.qty, 0);
   const total = subtotal + settings.shipping;
 
-  const orderText = (orderId?: number) =>
+  const orderText = (orderId?: number, phoneOverride?: string) =>
     [
       orderId ? `طلب جديد من موقع Trendology — رقم الطلب #${orderId}` : "طلب جديد من موقع Trendology",
       "--------------------------",
@@ -875,7 +895,7 @@ function CartDrawer({
       hasUnpriced ? "الإجمالي: يُحسب عند تأكيد الأسعار" : `المجموع: ${money(subtotal)} + شحن ${money(settings.shipping)} = ${money(total)}`,
       "الدفع عند الاستلام",
       name && `الاسم: ${name}`,
-      phone && `الموبايل: ${phone}`,
+      (phoneOverride ?? phone) && `الموبايل: ${phoneOverride ?? phone}`,
       governorate && `المحافظة: ${governorate}`,
       address && `العنوان: ${address}`,
       notes && `ملاحظات: ${notes}`,
@@ -884,29 +904,35 @@ function CartDrawer({
       .join("\n");
 
   const place = useMutation({
-    mutationFn: () =>
+    mutationFn: (normalizedPhone: string) =>
       api.placeOrder({
         customerName: name.trim(),
-        phone: phone.trim(),
+        phone: normalizedPhone,
         governorate: governorate.trim(),
         address: address.trim(),
         notes: notes.trim(),
         items: lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
       }),
-    onSuccess: (res) => {
-      setPlaced({ orderId: res.orderId, text: orderText(res.orderId) });
+    onSuccess: (res, normalizedPhone) => {
+      setPlaced({ orderId: res.orderId, text: orderText(res.orderId, normalizedPhone) });
       setStep("done");
       onClear();
     },
-    onError: () => setFormError("حصلت مشكلة في حفظ الطلب — جرّب تاني أو اطلب واتساب مباشرة."),
+    onError: (err) => {
+      if (err.message.includes(PHONE_ERROR)) setPhoneError(PHONE_ERROR);
+      else setFormError("حصلت مشكلة في حفظ الطلب — جرّب تاني أو اطلب واتساب مباشرة.");
+    },
   });
 
   const submitCheckout = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setFormError("اكتب الاسم من فضلك.");
-    if (phone.trim().length < 5) return setFormError("اكتب رقم موبايل صحيح.");
+    const normalizedPhone = normalizeEgyptianMobile(phone);
+    if (!normalizedPhone) return setPhoneError(PHONE_ERROR);
+    setPhoneError("");
     setFormError("");
-    place.mutate();
+    setPhone(normalizedPhone);
+    place.mutate(normalizedPhone);
   };
 
   const inputCls =
@@ -1027,7 +1053,8 @@ function CartDrawer({
               </div>
               <div>
                 <label htmlFor="co-phone" className="mb-1 block text-sm font-semibold">رقم الموبايل (واتساب)</label>
-                <input id="co-phone" {...FIELDS.placeOrder.phone} aria-label="رقم الموبايل" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" inputMode="tel" className={inputCls} />
+                <input id="co-phone" {...FIELDS.placeOrder.phone} aria-label="رقم الموبايل" aria-invalid={phoneError ? true : undefined} aria-describedby={phoneError ? "co-phone-error" : undefined} value={phone} onChange={(e) => { setPhone(e.target.value); if (phoneError) setPhoneError(""); }} onBlur={() => { if (phone.trim() && !normalizeEgyptianMobile(phone)) setPhoneError(PHONE_ERROR); }} placeholder="01xxxxxxxxx" inputMode="tel" autoComplete="tel" dir="ltr" className={`${inputCls} text-left`} />
+                {phoneError && <p id="co-phone-error" role="alert" className="mt-1.5 text-sm font-medium text-[#c8102e]">{phoneError}</p>}
               </div>
               <div>
                 <label htmlFor="co-gov" className="mb-1 block text-sm font-semibold">المحافظة</label>
